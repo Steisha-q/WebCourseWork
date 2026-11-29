@@ -248,5 +248,59 @@ namespace BookSwap.Areas.Admin.Controllers
             TempData["Success"] = "Swap request deleted.";
             return RedirectToAction(nameof(SwapRequests));
         }
+        // ── Reviews ────────────────────────────────────────────────────────────
+
+        public async Task<IActionResult> Reviews(string? status)
+        {
+            var query = _context.Reviews
+                .Include(r => r.Reviewer)
+                .Include(r => r.TargetUser)
+                .AsNoTracking()
+                .AsQueryable();
+
+            if (status == "Visible")
+                query = query.Where(r => !r.IsHidden);
+            else if (status == "Hidden")
+                query = query.Where(r => r.IsHidden);
+
+            var reviews = await query
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+
+            ViewBag.Status = status;
+
+            return View(reviews);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleReviewHidden(int id, string? status)
+        {
+            var review = await _context.Reviews.FindAsync(id);
+            if (review == null) return NotFound();
+
+            review.IsHidden = !review.IsHidden;
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = review.IsHidden
+                ? "Review hidden."
+                : "Review is visible again.";
+
+            return RedirectToAction(nameof(Reviews), new { status });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteReview(int id, string? status)
+        {
+            var review = await _context.Reviews.FindAsync(id);
+            if (review == null) return NotFound();
+
+            _context.Reviews.Remove(review);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Review deleted.";
+            return RedirectToAction(nameof(Reviews), new { status });
+        }
     }
 }

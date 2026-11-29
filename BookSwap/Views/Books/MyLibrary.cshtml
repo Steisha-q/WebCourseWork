@@ -1,73 +1,111 @@
-﻿
-@model IEnumerable<BookSwap.Models.Book>
+﻿@model IEnumerable<BookSwap.Models.Book>
+@inject BookSwap.Services.LocalizationService Localization
 
 @{
-    ViewData["Title"] = "My Library";
-var bookStatuses = ViewBag.BookStatuses
-    as Dictionary<int, string>
-    ?? new Dictionary<int, string>();
+    var culture = Context.Request.Query["culture"].ToString();
+
+    if (string.IsNullOrEmpty(culture))
+    {
+        culture = "en";
+    }
+
+    culture = culture == "uk" ? "uk" : "en";
+
+    string T(string key) => Localization.Get(key, culture);
+
+    ViewData["Title"] = T("MyLibrary");
+
+    var bookStatuses = ViewBag.BookStatuses
+        as Dictionary<int, string>
+        ?? new Dictionary<int, string>();
 }
 
 <div class="container mt-4">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>My Library</h2>
+    <!-- Language switcher -->
+    <div class="d-flex justify-content-end gap-2 mb-3">
+        <a asp-action="MyLibrary"
+           asp-route-culture="en"
+           asp-route-status="@ViewBag.Status"
+           class="btn btn-sm @(culture == "en" ? "btn-primary" : "btn-outline-primary")">
+            EN
+        </a>
 
-        <a asp-action="Create" class="btn btn-primary">
-            + Add Book
+        <a asp-action="MyLibrary"
+           asp-route-culture="uk"
+           asp-route-status="@ViewBag.Status"
+           class="btn btn-sm @(culture == "uk" ? "btn-primary" : "btn-outline-primary")">
+            UA
         </a>
     </div>
-    @if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">
-        @TempData["Error"]
-    </div>
-}
 
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@T("MyLibrary")</h2>
+
+        <a asp-action="Create" class="btn btn-primary">
+            @T("AddBook")
+        </a>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    <!-- Book filters -->
     <div class="mb-4 d-flex gap-2">
+
         <a asp-action="MyLibrary"
+           asp-route-culture="@culture"
            class="btn @(string.IsNullOrEmpty(ViewBag.Status) ? "btn-primary" : "btn-outline-primary")">
-            All Books
+            @T("AllBooks")
         </a>
 
         <a asp-action="MyLibrary"
            asp-route-status="available"
+           asp-route-culture="@culture"
            class="btn @(ViewBag.Status == "available" ? "btn-success" : "btn-outline-success")">
-            Available
+            @T("Available")
         </a>
 
         <a asp-action="MyLibrary"
            asp-route-status="hidden"
+           asp-route-culture="@culture"
            class="btn @(ViewBag.Status == "hidden" ? "btn-secondary" : "btn-outline-secondary")">
-            Hidden
+            @T("Hidden")
         </a>
+
     </div>
 
-    
-<div class="mb-4">
-    <input type="text"
-           id="librarySearch"
-           class="form-control"
-           placeholder="Search by title or author..."
-           autocomplete="off" />
-</div>
+    <!-- Search -->
+    <div class="mb-4">
+        <input type="text"
+               id="librarySearch"
+               class="form-control"
+               placeholder="@T("SearchPlaceholder")"
+               autocomplete="off" />
+    </div>
 
-<p class="text-muted" id="booksCount">
-    Total: @Model.Count() books
-</p>
+    <p class="text-muted"
+       id="booksCount"
+       data-template="@T("TotalBooks")">
+        @Localization.Get("TotalBooks", culture, Model.Count())
+    </p>
 
-
+    <!-- Books -->
     <div class="row">
+
         @foreach (var book in Model)
         {
             bookStatuses.TryGetValue(book.Id, out var swapStatus);
 
-<div class="col-md-4 mb-4 book-item"
-     data-title="@book.Title"
-     data-author="@book.Author">
+            <div class="col-md-4 mb-4 book-item"
+                 data-title="@book.Title"
+                 data-author="@book.Author">
 
-    <div class="card h-100 shadow-sm">
-
+                <div class="card h-100 shadow-sm">
 
                     @if (!string.IsNullOrEmpty(book.CoverImageUrl))
                     {
@@ -78,111 +116,115 @@ var bookStatuses = ViewBag.BookStatuses
                     }
 
                     <div class="card-body">
+
                         <h5>@book.Title</h5>
                         <p class="text-muted">@book.Author</p>
 
-                       
-@if (swapStatus == "Accepted")
-{
-    <span class="badge bg-warning text-dark mb-3">
-        Reserved
-    </span>
-}
-else if (swapStatus == "Completed")
-{
-    <span class="badge bg-primary mb-3">
-        Exchanged
-    </span>
-}
-else if (book.IsAvailable)
-{
-    <span class="badge bg-success mb-3">
-        Available
-    </span>
-}
-else
-{
-    <span class="badge bg-secondary mb-3">
-        Hidden
-    </span>
-}
+                        @if (swapStatus == "Accepted")
+                        {
+                            <span class="badge bg-warning text-dark mb-3">
+                                @T("Reserved")
+                            </span>
+                        }
+                        else if (swapStatus == "Completed")
+                        {
+                            <span class="badge bg-primary mb-3">
+                                @T("Exchanged")
+                            </span>
+                        }
+                        else if (book.IsAvailable)
+                        {
+                            <span class="badge bg-success mb-3">
+                                @T("Available")
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary mb-3">
+                                @T("Hidden")
+                            </span>
+                        }
 
+                        <div class="d-flex gap-2 flex-wrap">
 
-                        
-<div class="d-flex gap-2 flex-wrap">
+                            <a asp-action="Details"
+                               asp-route-id="@book.Id"
+                               asp-route-from="library"
+                               class="btn btn-outline-primary btn-sm">
+                                @T("View")
+                            </a>
 
-    <a asp-action="Details"
-       asp-route-id="@book.Id"
-       asp-route-from="library"
-       class="btn btn-outline-primary btn-sm">
-        View
-    </a>
+                            @if (swapStatus != "Accepted" &&
+                                 swapStatus != "Completed")
+                            {
+                                <a asp-action="Edit"
+                                   asp-route-id="@book.Id"
+                                   class="btn btn-warning btn-sm">
+                                    @T("Edit")
+                                </a>
 
-    @if (swapStatus != "Accepted" &&
-         swapStatus != "Completed")
-    {
-        <a asp-action="Edit"
-           asp-route-id="@book.Id"
-           class="btn btn-warning btn-sm">
-            Edit
-        </a>
+                                <form asp-action="ToggleAvailability"
+                                      asp-route-id="@book.Id"
+                                      method="post">
 
-        <form asp-action="ToggleAvailability"
-              asp-route-id="@book.Id"
-              method="post">
-            @Html.AntiForgeryToken()
+                                    @Html.AntiForgeryToken()
 
-            <button type="submit"
-                    class="btn btn-outline-secondary btn-sm">
-                @(book.IsAvailable ? "Hide" : "Show")
-            </button>
-        </form>
+                                    <button type="submit"
+                                            class="btn btn-outline-secondary btn-sm">
+                                        @(book.IsAvailable ? T("Hide") : T("Show"))
+                                    </button>
+                                </form>
 
-        <form asp-action="Delete"
-              asp-route-id="@book.Id"
-              method="post"
-              onsubmit="return confirm('Delete this book?');">
-            @Html.AntiForgeryToken()
+                                <form asp-action="Delete"
+                                      asp-route-id="@book.Id"
+                                      method="post"
+                                      onsubmit="return confirm(this.dataset.confirm);"
+                                      data-confirm="@T("DeleteConfirm")">
 
-            <button type="submit"
-                    class="btn btn-danger btn-sm">
-                Delete
-            </button>
-        </form>
-    }
+                                    @Html.AntiForgeryToken()
 
-</div>
+                                    <button type="submit"
+                                            class="btn btn-danger btn-sm">
+                                        @T("Delete")
+                                    </button>
+                                </form>
+                            }
 
+                        </div>
                     </div>
                 </div>
             </div>
         }
+
     </div>
-    
-<div id="noSearchResults"
-     class="text-center py-5"
-     style="display:none;">
 
-    <h4>No books found</h4>
+    <!-- No search results -->
+    <div id="noSearchResults"
+         class="text-center py-5"
+         style="display:none;">
 
-    <p class="text-muted">
-        Try searching for another title or author.
-    </p>
-</div>
+        <h4>@T("NoBooksFound")</h4>
 
+        <p class="text-muted">
+            @T("TryAnotherSearch")
+        </p>
+    </div>
 
+    <!-- Empty library -->
     @if (!Model.Any())
     {
         <div class="text-center py-5">
-            <h4>No books found</h4>
+
+            <h4>@T("NoBooksFound")</h4>
+
             <p class="text-muted">
-                You have no books in this category yet.
+                @T("NoBooksCategory")
             </p>
+
         </div>
     }
 
 </div>
-
 
 <script>
     const searchInput = document.getElementById("librarySearch");
@@ -190,11 +232,15 @@ else
     const booksCount = document.getElementById("booksCount");
     const noResults = document.getElementById("noSearchResults");
 
+    const totalTemplate = booksCount.dataset.template;
+
     searchInput.addEventListener("input", function () {
+
         const searchText = this.value.trim().toLocaleLowerCase();
         let visibleCount = 0;
 
         bookItems.forEach(function (book) {
+
             const title = book.dataset.title.toLocaleLowerCase();
             const author = book.dataset.author.toLocaleLowerCase();
 
@@ -209,7 +255,8 @@ else
             }
         });
 
-        booksCount.textContent = "Total: " + visibleCount + " books";
+        booksCount.textContent =
+            totalTemplate.replace("{0}", visibleCount);
 
         noResults.style.display =
             visibleCount === 0 && bookItems.length > 0
@@ -217,4 +264,3 @@ else
                 : "none";
     });
 </script>
-

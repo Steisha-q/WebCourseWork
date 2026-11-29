@@ -1,8 +1,91 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@using BookSwap.Models
+
+@{
+    ViewData["Title"] = "Home";
+    var latest = ViewBag.LatestBooks as List<Book> ?? new List<Book>();
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero text-center mb-5">
+    <h1>Swap books. Share stories.</h1>
+    <p class="lead mb-4">
+        BookSwap is a community where readers exchange the books they have
+        already read for the ones they have not.
+    </p>
+
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a asp-controller="Books" asp-action="Index" class="btn btn-gold btn-lg">Browse the catalog</a>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-controller="Books" asp-action="Create" class="btn btn-outline-light btn-lg">Add a book</a>
+        }
+        else
+        {
+            <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-outline-light btn-lg">Join BookSwap</a>
+        }
+    </div>
+
+    <div class="hero-stats">
+        <div><strong>@ViewBag.BooksCount</strong><span>books</span></div>
+        <div><strong>@ViewBag.UsersCount</strong><span>readers</span></div>
+        <div><strong>@ViewBag.SwapsCount</strong><span>swaps done</span></div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <h2 class="mb-4">How it works</h2>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card step-card h-100">
+                <div class="step-icon">📖</div>
+                <h5>1. Add your books</h5>
+                <p class="text-muted mb-0">Put the books you are ready to part with into your library.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card step-card h-100">
+                <div class="step-icon">🔄</div>
+                <h5>2. Propose a swap</h5>
+                <p class="text-muted mb-0">Choose a book you like and offer one of yours in exchange.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card step-card h-100">
+                <div class="step-icon">🤝</div>
+                <h5>3. Meet and confirm</h5>
+                <p class="text-muted mb-0">Agree in chat, exchange the books, confirm and leave a review.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (latest.Any())
+{
+    <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <h2 class="mb-0">Fresh on the shelf</h2>
+            <a asp-controller="Books" asp-action="Index">All books →</a>
+        </div>
+
+        <div class="row">
+            @foreach (var book in latest)
+            {
+                <div class="col-md-3 col-sm-6 mb-4">
+                    <div class="card h-100">
+                        @if (!string.IsNullOrEmpty(book.CoverImageUrl))
+                        {
+                            <img src="@book.CoverImageUrl" class="card-img-top" alt="@book.Title"
+                                 style="height:220px;object-fit:contain" />
+                        }
+                        <div class="card-body">
+                            <h6 class="card-title">@book.Title</h6>
+                            <p class="text-muted mb-2">@book.Author</p>
+                            <a asp-controller="Books" asp-action="Details" asp-route-id="@book.Id"
+                               class="btn btn-sm btn-outline-primary">Details</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}

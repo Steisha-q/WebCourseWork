@@ -133,7 +133,9 @@
                         <p><strong>Condition:</strong> @book.Condition</p>
                         <p>
     <strong>Added by:</strong>
-    @(book.Owner?.UserName ?? "Unknown user")
+                            <a asp-controller="Profile" asp-action="Details" asp-route-id="@book.OwnerId">
+                                @(book.Owner?.UserName ?? "Unknown user")
+                            </a>
 </p>
 
                         <a asp-action="Details"
@@ -141,6 +143,16 @@
                            class="btn btn-outline-primary">
                             View Details
                         </a>
+                        @if (User.Identity?.IsAuthenticated == true &&
+     book.OwnerId != User.FindFirstValue(ClaimTypes.NameIdentifier))
+                        {
+                            <partial name="_FavoriteButton"
+                                     model="new FavoriteButtonViewModel
+                                     {
+                                         BookId = book.Id,
+                                         IsFavorite = (ViewBag.FavoriteIds as HashSet<int>)?.Contains(book.Id) == true
+                                     }" />
+}
                     </div>
 
                 </div>

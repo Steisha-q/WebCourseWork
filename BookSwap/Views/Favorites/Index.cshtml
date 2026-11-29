@@ -1,0 +1,78 @@
+﻿@model List<BookSwap.Models.Favorite>
+
+@{
+    ViewData["Title"] = "Favorites";
+}
+
+<div class="container mt-4">
+    <h2>My favorites</h2>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <h5>No favorite books yet</h5>
+            <p class="text-muted">
+                Press "Add to favorites" on any book in the catalog.
+            </p>
+            <a asp-controller="Books" asp-action="Index" class="btn btn-primary">
+                Browse catalog
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var fav in Model)
+            {
+                var book = fav.Book!;
+
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 shadow-sm">
+
+                        @if (!string.IsNullOrEmpty(book.CoverImageUrl))
+                        {
+                            <img src="@book.CoverImageUrl"
+                                 class="card-img-top"
+                                 style="height:260px;object-fit:contain"
+                                 alt="@book.Title" />
+                        }
+
+                        <div class="card-body">
+                            <h5 class="card-title">@book.Title</h5>
+                            <p class="text-muted">@book.Author</p>
+
+                            <p>
+                                <strong>Added by:</strong>
+                                <a asp-controller="Profile" asp-action="Details"
+                                   asp-route-id="@book.OwnerId">
+                                    @(book.Owner?.UserName ?? "Unknown user")
+                                </a>
+                            </p>
+
+                            @if (!book.IsAvailable)
+                            {
+                                <span class="badge bg-secondary mb-2">Not available</span>
+                            }
+
+                            <div class="d-flex flex-wrap gap-2">
+                                <a asp-controller="Books" asp-action="Details"
+                                   asp-route-id="@book.Id"
+                                   class="btn btn-outline-primary">Details</a>
+
+                                @if (book.IsAvailable)
+                                {
+                                    <a asp-controller="SwapRequests" asp-action="Create"
+                                       asp-route-bookId="@book.Id"
+                                       class="btn btn-success">Request Swap</a>
+                                }
+
+                                <partial name="_FavoriteButton"
+                                         model="new FavoriteButtonViewModel { BookId = book.Id, IsFavorite = true }" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

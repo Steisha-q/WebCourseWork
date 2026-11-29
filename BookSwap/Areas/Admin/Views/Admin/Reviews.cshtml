@@ -1,0 +1,88 @@
+﻿@using BookSwap.Models
+@model IEnumerable<Review>
+@{
+    ViewData["Title"] = "Reviews";
+    var status = ViewBag.Status as string;
+}
+
+<div class="admin-table-wrapper">
+    <div class="admin-table-header">
+        <span class="admin-table-title">All Reviews (@Model.Count())</span>
+        <form method="get" class="filter-bar">
+            <select name="status" class="filter-input">
+                <option value="">All</option>
+                <option value="Visible" selected="@(status == "Visible")">Visible</option>
+                <option value="Hidden" selected="@(status == "Hidden")">Hidden</option>
+            </select>
+            <button type="submit" class="btn-filter">Filter</button>
+            @if (!string.IsNullOrWhiteSpace(status))
+            {
+                <a href="/Admin/Admin/Reviews" class="btn-reset">Clear</a>
+            }
+        </form>
+    </div>
+
+    @if (Model.Any())
+    {
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>From</th>
+                    <th>About</th>
+                    <th>Rating</th>
+                    <th>Comment</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td style="color:#8b949e;">@r.CreatedAt.ToString("yyyy-MM-dd")</td>
+                        <td><span class="truncate" title="@r.Reviewer?.Email">@r.Reviewer?.Email</span></td>
+                        <td><span class="truncate" title="@r.TargetUser?.Email">@r.TargetUser?.Email</span></td>
+                        <td style="color:#fbbf24; white-space:nowrap;">
+                            @(new string('★', r.Rating) + new string('☆', 5 - r.Rating))
+                        </td>
+                        <td style="max-width:320px; white-space:pre-line;">@r.Comment</td>
+                        <td>
+                            @if (r.IsHidden)
+                            {
+                                <span class="badge-status badge-hidden">Hidden</span>
+                            }
+                            else
+                            {
+                                <span class="badge-status badge-available">Visible</span>
+                            }
+                        </td>
+                        <td style="white-space:nowrap;">
+                            <form asp-area="Admin" asp-controller="Admin" asp-action="ToggleReviewHidden"
+                                  asp-route-id="@r.Id" asp-route-status="@status"
+                                  method="post" style="display:inline;">
+                                <button type="submit" class="btn-filter">
+                                    @(r.IsHidden ? "Show" : "Hide")
+                                </button>
+                            </form>
+
+                            <form asp-area="Admin" asp-controller="Admin" asp-action="DeleteReview"
+                                  asp-route-id="@r.Id" asp-route-status="@status"
+                                  method="post" style="display:inline;"
+                                  onsubmit="return confirm('Delete this review?');">
+                                <button type="submit" class="btn-danger-outline">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-icon">⭐</div>
+            <p>No reviews found.</p>
+        </div>
+    }
+</div>

@@ -1,3 +1,4 @@
+@inject BookSwap.Services.INotificationService Notifications
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,90 +6,91 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - BookSwap</title>
     <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/BookSwap.styles.css" asp-append-version="true" />
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg navbar-dark site-navbar mb-4">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">BookSwap</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">📚 BookSwap</a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#mainNav" aria-controls="mainNav"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+
+                <div class="navbar-collapse collapse" id="mainNav">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link" asp-area="" asp-controller="Books" asp-action="Index">Catalog</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        <li class="nav-item">
-    <a class="nav-link text-dark"
-       asp-controller="Books"
-       asp-action="Index">
-        Books
-    </a>
-</li>
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <li class="nav-item">
-        <a class="nav-link text-dark"
-           asp-controller="Books"
-           asp-action="MyLibrary">
-            My Library
-        </a>
-    </li>
-}
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <li class="nav-item">
-        <a class="nav-link text-dark"
-           asp-controller="SwapRequests"
-           asp-action="Sent">
-            Sent Requests
-        </a>
-    </li>
 
-    <li class="nav-item">
-        <a class="nav-link text-dark"
-           asp-controller="SwapRequests"
-           asp-action="Incoming">
-            Incoming Requests
-        </a>
-    </li>
-}
-@if (User.IsInRole("Admin"))
-{
-    <li class="nav-item">
-        <a class="nav-link text-dark fw-semibold"
-           asp-area="Admin"
-           asp-controller="Admin"
-           asp-action="Dashboard">
-            ⚙ Admin Panel
-        </a>
-    </li>
-}
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var unread = await Notifications.GetUnreadCountAsync(
+                                User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Books" asp-action="MyLibrary">My Library</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Favorites" asp-action="Index">Favorites</a>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button"
+                                   data-bs-toggle="dropdown" aria-expanded="false">Swaps</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="SwapRequests" asp-action="Sent">Sent requests</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="SwapRequests" asp-action="Incoming">Incoming requests</a></li>
+                                </ul>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Chat" asp-action="Index">💬 Messages</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Notifications" asp-action="Index">
+                                    🔔 Notifications
+                                    @if (unread > 0)
+                                    {
+                                        <span class="badge bg-danger">@unread</span>
+                                    }
+                                </a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold" asp-area="Admin" asp-controller="Admin" asp-action="Dashboard">⚙ Admin Panel</a>
+                            </li>
+                        }
                     </ul>
+
                     <partial name="_LoginPartial" />
                 </div>
             </div>
         </nav>
     </header>
+
     <div class="container">
         <main role="main" class="pb-3">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
+    <footer class="footer text-muted">
         <div class="container">
-            &copy; 2026 - BookSwap - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            📖 BookSwap — swap books, share stories ·
+            <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

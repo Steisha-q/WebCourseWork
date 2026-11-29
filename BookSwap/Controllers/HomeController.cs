@@ -1,13 +1,34 @@
+using BookSwap.Data;
 using BookSwap.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 
 namespace BookSwap.Controllers
 {
     public class HomeController : Controller
     {
-        public IActionResult Index()
+        private readonly ApplicationDbContext _context;
+
+        public HomeController(ApplicationDbContext context)
         {
+            _context = context;
+        }
+
+        public async Task<IActionResult> Index()
+        {
+            ViewBag.LatestBooks = await _context.Books
+                .AsNoTracking()
+                .Where(b => b.IsAvailable)
+                .OrderByDescending(b => b.CreatedAt)
+                .Take(4)
+                .ToListAsync();
+
+            ViewBag.BooksCount = await _context.Books.CountAsync();
+            ViewBag.UsersCount = await _context.Users.CountAsync();
+            ViewBag.SwapsCount = await _context.SwapRequests
+                .CountAsync(s => s.Status == "Completed");
+
             return View();
         }
 

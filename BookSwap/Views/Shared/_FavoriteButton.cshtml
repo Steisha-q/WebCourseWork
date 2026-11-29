@@ -1,0 +1,10 @@
+﻿@model BookSwap.Models.FavoriteButtonViewModel
+
+<form asp-controller="Favorites" asp-action="Toggle" method="post" class="d-inline">
+    <input type="hidden" name="bookId" value="@Model.BookId" />
+    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+    <button type="submit"
+            class="btn @(Model.IsFavorite ? "btn-warning" : "btn-outline-warning")">
+        @(Model.IsFavorite ? "★ In favorites" : "☆ Add to favorites")
+    </button>
+</form>

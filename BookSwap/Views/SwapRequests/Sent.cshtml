@@ -98,12 +98,23 @@ else
     }
 }
 
-@if (request.Status == "Completed")
-{
-    <div class="alert alert-success mt-2">
-        Swap completed successfully!
-    </div>
-}
+            @if (request.Status == "Completed")
+            {
+                <div class="alert alert-success mt-2">
+                    Swap completed successfully!
+                </div>
+
+                if ((ViewBag.ReviewedSwapIds as HashSet<int>)?.Contains(request.Id) == true)
+                {
+                    <span class="text-muted">You already reviewed this swap.</span>
+                }
+                else
+                {
+                    <a asp-controller="Reviews" asp-action="Create"
+                       asp-route-swapId="@request.Id"
+                       class="btn btn-outline-primary">Leave a review</a>
+                }
+            }
 
         </div>
     }

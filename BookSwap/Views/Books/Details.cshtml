@@ -29,7 +29,9 @@
     <p><strong>City:</strong> @Model.City</p>
     <p>
     <strong>Added by:</strong>
-    @(Model.Owner?.UserName ?? "Unknown user")
+        <a asp-controller="Profile" asp-action="Details" asp-route-id="@Model.OwnerId">
+            @(Model.Owner?.UserName ?? "Unknown user")
+        </a>
 </p>
     <p><strong>Description:</strong> @Model.Description</p>
     @if (!isOwner && Model.IsAvailable)
@@ -41,6 +43,20 @@
         Request Swap
     </a>
 }
+    @if (User.Identity?.IsAuthenticated == true && !isOwner)
+    {
+        <partial name="_FavoriteButton"
+                 model="new FavoriteButtonViewModel
+                 {
+                     BookId = Model.Id,
+                     IsFavorite = (bool)(ViewBag.IsFavorite ?? false)
+                 }" />
+}
+    @if (User.Identity?.IsAuthenticated == true && !isOwner)
+    {
+        <a asp-controller="Chat" asp-action="Conversation" asp-route-id="@Model.OwnerId"
+           class="btn btn-outline-primary mb-3">Message owner</a>
+    }
 
     @if (fromLibrary && isOwner)
     {

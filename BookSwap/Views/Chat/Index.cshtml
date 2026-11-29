@@ -1,0 +1,60 @@
+﻿@model List<BookSwap.Models.ConversationListItem>
+
+@{
+    ViewData["Title"] = "Messages";
+}
+
+<div class="container mt-4" style="max-width:760px">
+    <h2 class="mb-3">Messages</h2>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <h5>No conversations yet</h5>
+            <p class="text-muted">
+                Open a user's profile or a book page and press "Message" to start a chat.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var c in Model)
+            {
+                <a asp-action="Conversation" asp-route-id="@c.UserId"
+                   class="list-group-item list-group-item-action d-flex align-items-center gap-3">
+
+                    @if (!string.IsNullOrEmpty(c.AvatarUrl))
+                    {
+                        <img src="@c.AvatarUrl" alt="@c.DisplayName" class="rounded-circle"
+                             style="width:48px;height:48px;object-fit:cover" />
+                    }
+                    else
+                    {
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center"
+                             style="width:48px;height:48px">
+                            @c.DisplayName[..1].ToUpperInvariant()
+                        </div>
+                    }
+
+                    <div class="flex-grow-1">
+                        <div class="@(c.UnreadCount > 0 ? "fw-semibold" : "")">@c.DisplayName</div>
+                        <small class="text-muted">
+                            @(c.LastFromMe ? "You: " : "")@c.LastMessage
+                        </small>
+                    </div>
+
+                    <div class="text-end">
+                        <small class="text-muted d-block">
+                            @c.LastMessageAt.ToString("yyyy-MM-dd HH:mm")
+                        </small>
+                        @if (c.UnreadCount > 0)
+                        {
+                            <span class="badge bg-danger">@c.UnreadCount</span>
+                        }
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</div>

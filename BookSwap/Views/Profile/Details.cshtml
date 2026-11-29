@@ -1,0 +1,167 @@
+﻿@model BookSwap.Models.ProfileDetailsViewModel
+
+@{
+    ViewData["Title"] = Model.DisplayName;
+    var initial = string.IsNullOrEmpty(Model.DisplayName)
+        ? "?"
+        : Model.DisplayName[..1].ToUpperInvariant();
+}
+
+<div class="container mt-4">
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-body d-flex align-items-start gap-4 flex-wrap">
+
+            @if (!string.IsNullOrEmpty(Model.AvatarUrl))
+            {
+                <img src="@Model.AvatarUrl" alt="@Model.DisplayName"
+                     class="rounded-circle"
+                     style="width:120px;height:120px;object-fit:cover" />
+            }
+            else
+            {
+                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center"
+                     style="width:120px;height:120px;font-size:3rem">
+                    @initial
+                </div>
+            }
+
+            <div class="flex-grow-1">
+                <h2 class="mb-1">@Model.DisplayName</h2>
+
+                @if (!string.IsNullOrEmpty(Model.City))
+                {
+                    <p class="text-muted mb-1">📍 @Model.City</p>
+                }
+
+                @if (Model.MemberSince != null)
+                {
+                    <p class="text-muted mb-2">
+                        Member since @Model.MemberSince.Value.ToString("MMMM yyyy")
+                    </p>
+                }
+
+                <p class="mb-2">
+                    <span class="badge bg-primary">@Model.Books.Count available books</span>
+                    <span class="badge bg-success">@Model.CompletedSwaps completed swaps</span>
+                    @if (Model.AverageRating != null)
+                    {
+                        <span class="badge bg-warning text-dark">
+                            ★ @Model.AverageRating.Value.ToString("0.0") (@Model.ReviewsCount)
+                        </span>
+                    }
+                </p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Bio))
+                {
+                    <p style="white-space:pre-line">@Model.Bio</p>
+                }
+
+                <p class="mb-2">
+                    <a asp-controller="Follows" asp-action="List"
+                       asp-route-id="@Model.UserId" asp-route-type="followers">
+                        <strong>@Model.FollowersCount</strong> followers
+                    </a>
+                    ·
+                    <a asp-controller="Follows" asp-action="List"
+                       asp-route-id="@Model.UserId" asp-route-type="following">
+                        <strong>@Model.FollowingCount</strong> following
+                    </a>
+                </p>
+
+                @if (!Model.IsOwnProfile)
+                {
+                    <form asp-controller="Follows" asp-action="Toggle" method="post" class="d-inline">
+                        <input type="hidden" name="userId" value="@Model.UserId" />
+                        <input type="hidden" name="returnUrl"
+                               value="@(Context.Request.Path + Context.Request.QueryString)" />
+                        <button type="submit"
+                                class="btn @(Model.IsFollowing ? "btn-secondary" : "btn-primary")">
+                            @(Model.IsFollowing ? "Unfollow" : "Follow")
+                        </button>
+                    </form>
+                    <a asp-controller="Chat" asp-action="Conversation" asp-route-id="@Model.UserId"
+                       class="btn btn-outline-primary">Message</a>
+                }
+
+                @if (Model.IsOwnProfile)
+                {
+                    <a asp-action="Edit" class="btn btn-warning">Edit profile</a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <h4>Books available for swap</h4>
+
+    @if (!Model.Books.Any())
+    {
+        <p class="text-muted">No available books yet.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var book in Model.Books)
+            {
+                <div class="col-md-3 col-sm-6 mb-3">
+                    <div class="card h-100">
+                        @if (!string.IsNullOrEmpty(book.CoverImageUrl))
+                        {
+                            <img src="@book.CoverImageUrl" class="card-img-top"
+                                 alt="@book.Title"
+                                 style="height:200px;object-fit:cover" />
+                        }
+                        <div class="card-body">
+                            <h6 class="card-title">@book.Title</h6>
+                            <p class="card-text text-muted">@book.Author</p>
+                            <a asp-controller="Books" asp-action="Details"
+                               asp-route-id="@book.Id"
+                               class="btn btn-sm btn-outline-primary">Details</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    <h4 class="mt-5">Reviews</h4>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-warning">@TempData["Error"]</div>
+    }
+
+    @if (!Model.Reviews.Any())
+    {
+        <p class="text-muted">No reviews yet.</p>
+    }
+    else
+    {
+        foreach (var review in Model.Reviews)
+        {
+            <div class="card mb-2">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <strong>
+                            <a asp-action="Details" asp-route-id="@review.ReviewerId">
+                                @review.ReviewerName
+                            </a>
+                        </strong>
+                        <span class="text-muted">@review.CreatedAt.ToString("yyyy-MM-dd")</span>
+                    </div>
+                    <div class="text-warning">
+                        @(new string('★', review.Rating) + new string('☆', 5 - review.Rating))
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(review.Comment))
+                    {
+                        <p class="mb-0" style="white-space:pre-line">@review.Comment</p>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>

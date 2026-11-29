@@ -1,0 +1,110 @@
+﻿@model BookSwap.Models.ConversationViewModel
+
+@{
+    ViewData["Title"] = "Chat with " + Model.OtherName;
+}
+
+<div class="container mt-4" style="max-width:760px">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">
+            <a asp-controller="Profile" asp-action="Details" asp-route-id="@Model.OtherUserId">
+                @Model.OtherName
+            </a>
+        </h4>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">All messages</a>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-warning">@TempData["Error"]</div>
+    }
+
+    <div id="chat-box" class="border rounded p-3 mb-3"
+         style="height:420px;overflow-y:auto;background:#fafafa">
+
+        @if (!Model.Messages.Any())
+        {
+            <p class="text-muted text-center mt-5" id="chat-empty">
+                No messages yet. Say hello!
+            </p>
+        }
+
+        @foreach (var m in Model.Messages)
+        {
+            var mine = m.SenderId == Model.CurrentUserId;
+
+            <div class="d-flex @(mine ? "justify-content-end" : "justify-content-start") mb-2">
+                <div class="px-3 py-2 rounded @(mine ? "bg-primary text-white" : "bg-white border")"
+                     style="max-width:75%;white-space:pre-wrap"
+                     title="@m.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC">
+                    @m.Text
+                    <div class="small @(mine ? "text-white-50" : "text-muted")">
+                        @m.CreatedAt.ToString("HH:mm")
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <form asp-action="Send" asp-route-id="@Model.OtherUserId" method="post">
+        <div class="input-group">
+            <textarea name="text" class="form-control" rows="2" maxlength="2000"
+                      placeholder="Write a message..." required></textarea>
+            <button type="submit" class="btn btn-primary">Send</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const box = document.getElementById('chat-box');
+            const otherId = '@Model.OtherUserId';
+            let lastId = @Model.LastMessageId;
+
+            box.scrollTop = box.scrollHeight;
+
+            async function poll() {
+                try {
+                    const res = await fetch(
+                        '/Chat/Poll/' + encodeURIComponent(otherId) + '?afterId=' + lastId,
+                        { credentials: 'same-origin' });
+
+                    if (!res.ok) return;
+
+                    const data = await res.json();
+
+                    data.messages.forEach(function (m) {
+                        const empty = document.getElementById('chat-empty');
+                        if (empty) empty.remove();
+
+                        const row = document.createElement('div');
+                        row.className = 'd-flex justify-content-start mb-2';
+
+                        const bubble = document.createElement('div');
+                        bubble.className = 'px-3 py-2 rounded bg-white border';
+                        bubble.style.maxWidth = '75%';
+                        bubble.style.whiteSpace = 'pre-wrap';
+                        bubble.textContent = m.text;
+
+                        const time = document.createElement('div');
+                        time.className = 'small text-muted';
+                        time.textContent = m.time;
+
+                        bubble.appendChild(time);
+                        row.appendChild(bubble);
+                        box.appendChild(row);
+
+                        lastId = Math.max(lastId, m.id);
+                    });
+
+                    if (data.messages.length > 0)
+                        box.scrollTop = box.scrollHeight;
+                } catch (e) { }
+            }
+
+            setInterval(poll, 4000);
+        })();
+    </script>
+}

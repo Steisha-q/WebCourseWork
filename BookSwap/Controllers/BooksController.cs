@@ -84,7 +84,15 @@ namespace BookSwap.Controllers
                 .Distinct()
                 .OrderBy(c => c)
                 .ToListAsync();
+            
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+            ViewBag.FavoriteIds = currentUserId == null
+                ? new HashSet<int>()
+                : (await _context.Favorites
+                    .Where(f => f.UserId == currentUserId)
+                    .Select(f => f.BookId)
+                    .ToListAsync()).ToHashSet();
             return View(await query.ToListAsync());
         }
 
@@ -98,6 +106,11 @@ namespace BookSwap.Controllers
             if (book == null)
                 return NotFound();
 
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            ViewBag.IsFavorite = currentUserId != null &&
+                await _context.Favorites.AnyAsync(f =>
+                    f.UserId == currentUserId && f.BookId == id);
             return View(book);
         }
 
